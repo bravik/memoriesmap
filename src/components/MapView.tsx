@@ -1,0 +1,151 @@
+import { useEffect, useState, useRef } from 'react'
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { PhotoMetadata } from '../types'
+import './MapView.css'
+
+// Fix for default marker icons in React-Leaflet
+import icon from 'leaflet/dist/images/marker-icon.png'
+import iconShadow from 'leaflet/dist/images/marker-shadow.png'
+
+const DefaultIcon = L.icon({
+  iconUrl: icon,
+  shadowUrl: iconShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+})
+
+L.Marker.prototype.options.icon = DefaultIcon
+
+interface MapViewProps {
+  photos: PhotoMetadata[]
+  selectedPhoto: PhotoMetadata | null
+  onPhotoClick: (photo: PhotoMetadata) => void
+  onPhotoLocationUpdate?: (photo: PhotoMetadata, lat: number, lng: number) => void
+  mode: 'browse' | 'edit'
+  markerLimit?: number
+}
+
+// Component to handle map updates
+function MapUpdater({ selectedPhoto }: { selectedPhoto: PhotoMetadata | null }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (selectedPhoto?.latitude && selectedPhoto?.longitude) {
+      map.flyTo([selectedPhoto.latitude, selectedPhoto.longitude], 15, {
+        duration: 1,
+      })
+    }
+  }, [selectedPhoto, map])
+
+  return null
+}
+
+function MapView({ photos, selectedPhoto, onPhotoClick, onPhotoLocationUpdate, mode, markerLimit = 1000 }: MapViewProps) {
+  const [center, setCenter] = useState<[number, number]>([0, 0])
+  const [zoom, setZoom] = useState(2)
+  const mapRef = useRef<L.Map | null>(null)
+
+  const handleMarkerDragEnd = async (photo: PhotoMetadata, event: L.DragEndEvent) => {
+    const marker = event.target
+    const position = marker.getLatLng()
+
+    if (onPhotoLocationUpdate) {
+      try {
+        await window.electronAPI.updatePhotoLocation(photo.path, position.lat, position.lng)
+        onPhotoLocationUpdate(photo, position.lat, position.lng)
+      } catch (error) {
+        console.error('Error updating photo location:', error)
+        // Revert marker position on error
+        if (photo.latitude && photo.longitude) {
+          marker.setLatLng([photo.latitude, photo.longitude])
+        }
+      }
+    }
+  }
+
+  // Calculate initial center based on photos with GPS
+  useEffect(() => {
+    const photosWithGPS = photos.filter(p => p.latitude && p.longitude)
+    if (photosWithGPS.length > 0) {
+      const avgLat = photosWithGPS.reduce((sum, p) => sum + (p.latitude || 0), 0) / photosWithGPS.length
+      const avgLng = photosWithGPS.reduce((sum, p) => sum + (p.longitude || 0), 0) / photosWithGPS.length
+      setCenter([avgLat, avgLng])
+      setZoom(10)
+    }
+  }, [photos])
+
+  // Filter photos with GPS and apply marker limit
+  const photosWithGPS = photos
+    .filter(p => p.latitude && p.longitude)
+    .slice(0, markerLimit)
+
+  // Create custom marker icon with photo thumbnail
+  const createPhotoIcon = (photo: PhotoMetadata) => {
+    const iconHtml = `
+      <div class="photo-marker ${selectedPhoto?.path === photo.path ? 'selected' : ''}">
+        <img src="photomap://thumbnail?path=${encodeURIComponent(photo.path)}" alt="${photo.filename}" />
+      </div>
+    `
+    return L.divIcon({
+      html: iconHtml,
+      className: 'photo-marker-container',
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
+    })
+  }
+
+  return (
+    <div className="map-view">
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        style={{ height: '100%', width: '100%' }}
+        ref={mapRef}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+
+        {photosWithGPS.map((photo) => (
+          <Marker
+            key={photo.path}
+            position={[photo.latitude!, photo.longitude!]}
+            icon={createPhotoIcon(photo)}
+            draggable={mode === 'edit'}
+            eventHandlers={{
+              click: () => onPhotoClick(photo),
+              dragend: (e: L.DragEndEvent) => handleMarkerDragEnd(photo, e),
+            }}
+          >
+            <Popup>
+              <div className="marker-popup">
+                <img
+                  src={`photomap://thumbnail?path=${encodeURIComponent(photo.path)}`}
+                  alt={photo.filename}
+                  style={{ width: '100%', maxWidth: '200px' }}
+                />
+                <p><strong>{photo.filename}</strong></p>
+                <p>Lat: {photo.latitude?.toFixed(6)}</p>
+                <p>Lng: {photo.longitude?.toFixed(6)}</p>
+                {mode === 'edit' && <p className="edit-hint">💡 Drag to reposition</p>}
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        <MapUpdater selectedPhoto={selectedPhoto} />
+      </MapContainer>
+
+      {photosWithGPS.length >= markerLimit && (
+        <div className="marker-limit-warning">
+          Showing {markerLimit} of {photos.filter(p => p.latitude && p.longitude).length} photos with GPS data
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default MapView

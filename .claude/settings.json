@@ -1,20 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm install)",
-      "Bash(npm install:*)",
       "Read(**)",
       "Edit(**)",
       "Write(**)",
-      "Bash(npm *)"
+      "Bash(npm:*)"
     ],
     "deny": [
-      "Read(~/**)",
-      "Edit(~/**)",
-      "Write(~/**)",
-      "Read(//**)",
-      "Edit(//**)",
-      "Write(//**)"
     ]
   }
 }

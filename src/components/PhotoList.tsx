@@ -5,9 +5,10 @@ import './PhotoList.css'
 interface PhotoListProps {
   directoryPath: string | null
   onPhotoSelect: (photo: PhotoMetadata) => void
+  onPhotosLoaded?: (photos: PhotoMetadata[]) => void
 }
 
-export default function PhotoList({ directoryPath, onPhotoSelect }: PhotoListProps) {
+export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded }: PhotoListProps) {
   const [photos, setPhotos] = useState<PhotoMetadata[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
@@ -23,6 +24,7 @@ export default function PhotoList({ directoryPath, onPhotoSelect }: PhotoListPro
     try {
       const photoList = await window.electronAPI.scanDirectory(path)
       setPhotos(photoList)
+      onPhotosLoaded?.(photoList)
       if (photoList.length > 0) {
         // Auto-select first photo
         setSelectedPhoto(photoList[0])

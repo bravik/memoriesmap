@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog, protocol } from 'electron'
 import path from 'path'
 import * as fs from 'fs'
-import { scanDirectory, getDirectoryTree, readExifData, getRootDrives, getDirectoryChildren, PhotoMetadata, DirectoryNode } from './fileSystem'
+import { scanDirectory, getDirectoryTree, readExifData, getRootDrives, getDirectoryChildren, updatePhotoLocation, PhotoMetadata, DirectoryNode } from './fileSystem'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -51,6 +51,32 @@ app.whenReady().then(() => {
       }
     } catch (error) {
       console.error('Error loading image:', error)
+      callback({ error: -2 }) // FAILED
+    }
+  })
+
+  // Register custom protocol for thumbnails (used by map markers)
+  protocol.registerFileProtocol('photomap', (request, callback) => {
+    const url = new URL(request.url)
+
+    if (url.hostname === 'thumbnail') {
+      const imagePath = url.searchParams.get('path')
+      if (imagePath) {
+        const decodedPath = decodeURIComponent(imagePath)
+        try {
+          if (fs.existsSync(decodedPath)) {
+            callback({ path: decodedPath })
+          } else {
+            callback({ error: -6 }) // FILE_NOT_FOUND
+          }
+        } catch (error) {
+          console.error('Error loading thumbnail:', error)
+          callback({ error: -2 }) // FAILED
+        }
+      } else {
+        callback({ error: -2 }) // FAILED
+      }
+    } else {
       callback({ error: -2 }) // FAILED
     }
   })
@@ -125,6 +151,19 @@ ipcMain.handle('file:readExif', async (event, filePath: string) => {
     return metadata
   } catch (error) {
     console.error('Error reading EXIF:', error)
+    throw error
+  }
+})
+
+// Update photo GPS location
+ipcMain.handle('file:updatePhotoLocation', async (event, filePath: string, latitude: number, longitude: number) => {
+  try {
+    await updatePhotoLocation(filePath, latitude, longitude)
+    // Return updated metadata
+    const metadata = await readExifData(filePath)
+    return metadata
+  } catch (error) {
+    console.error('Error updating photo location:', error)
     throw error
   }
 })

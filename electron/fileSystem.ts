@@ -2,6 +2,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import * as os from 'os'
 import ExifReader from 'exifreader'
+import piexif from 'piexifjs'
 
 export interface PhotoMetadata {
   path: string
@@ -225,4 +226,91 @@ export function getDirectoryTree(dirPath: string, depth: number = 3): DirectoryN
   }
 
   return node
+}
+
+/**
+ * Convert decimal degrees to DMS format for EXIF
+ */
+function convertDDToDMS(decimal: number): [number, number, number] {
+  const absolute = Math.abs(decimal)
+  const degrees = Math.floor(absolute)
+  const minutesDecimal = (absolute - degrees) * 60
+  const minutes = Math.floor(minutesDecimal)
+  const seconds = (minutesDecimal - minutes) * 60
+
+  return [degrees, minutes, seconds]
+}
+
+/**
+ * Update GPS location in photo EXIF data
+ */
+export async function updatePhotoLocation(filePath: string, latitude: number, longitude: number): Promise<void> {
+  try {
+    const ext = path.extname(filePath).toLowerCase()
+
+    // Only JPEG files support EXIF writing with piexifjs
+    if (!['.jpg', '.jpeg'].includes(ext)) {
+      throw new Error('EXIF writing is only supported for JPEG files')
+    }
+
+    // Read the image file
+    const imageData = fs.readFileSync(filePath)
+    const dataUrl = 'data:image/jpeg;base64,' + imageData.toString('base64')
+
+    // Try to load existing EXIF data
+    let exifObj: any
+    try {
+      exifObj = piexif.load(dataUrl)
+    } catch (error) {
+      // No existing EXIF data, create new
+      exifObj = { '0th': {}, 'Exif': {}, 'GPS': {}, 'Interop': {}, '1st': {}, thumbnail: null }
+    }
+
+    // Convert coordinates to DMS format
+    const [latDeg, latMin, latSec] = convertDDToDMS(latitude)
+    const [lngDeg, lngMin, lngSec] = convertDDToDMS(longitude)
+
+    // Update GPS data
+    exifObj.GPS = exifObj.GPS || {}
+    exifObj.GPS[piexif.GPSIFD.GPSLatitudeRef] = latitude >= 0 ? 'N' : 'S'
+    exifObj.GPS[piexif.GPSIFD.GPSLatitude] = [
+      [latDeg, 1],
+      [latMin, 1],
+      [Math.round(latSec * 100), 100]
+    ]
+    exifObj.GPS[piexif.GPSIFD.GPSLongitudeRef] = longitude >= 0 ? 'E' : 'W'
+    exifObj.GPS[piexif.GPSIFD.GPSLongitude] = [
+      [lngDeg, 1],
+      [lngMin, 1],
+      [Math.round(lngSec * 100), 100]
+    ]
+
+    // Dump EXIF data back to binary
+    const exifBytes = piexif.dump(exifObj)
+
+    // Insert EXIF data into image
+    const newImageData = piexif.insert(exifBytes, dataUrl)
+
+    // Convert base64 back to binary and write to file
+    const base64Data = newImageData.replace(/^data:image\/jpeg;base64,/, '')
+    const binaryData = Buffer.from(base64Data, 'base64')
+
+    // Create backup
+    const backupPath = filePath + '.bak'
+    fs.copyFileSync(filePath, backupPath)
+
+    try {
+      fs.writeFileSync(filePath, binaryData)
+      // Remove backup on success
+      fs.unlinkSync(backupPath)
+    } catch (writeError) {
+      // Restore backup on failure
+      fs.copyFileSync(backupPath, filePath)
+      fs.unlinkSync(backupPath)
+      throw writeError
+    }
+  } catch (error) {
+    console.error(`Error updating photo location for ${filePath}:`, error)
+    throw error
+  }
 }

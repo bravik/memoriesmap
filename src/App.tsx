@@ -2,28 +2,63 @@ import { useState } from 'react'
 import DirectoryTree from './components/DirectoryTree'
 import PhotoList from './components/PhotoList'
 import PhotoDetails from './components/PhotoDetails'
+import MapView from './components/MapView'
+import ModeToggle from './components/ModeToggle'
 import { PhotoMetadata } from './types'
 import './App.css'
 
 function App() {
   const [selectedDirectory, setSelectedDirectory] = useState<string | null>(null)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
+  const [photos, setPhotos] = useState<PhotoMetadata[]>([])
+  const [mode, setMode] = useState<'browse' | 'edit'>('browse')
+
+  const handlePhotoSelect = (photo: PhotoMetadata) => {
+    setSelectedPhoto(photo)
+  }
+
+  const handlePhotosLoaded = (loadedPhotos: PhotoMetadata[]) => {
+    setPhotos(loadedPhotos)
+  }
+
+  const handlePhotoLocationUpdate = (photo: PhotoMetadata, lat: number, lng: number) => {
+    // Update the photo in the photos array
+    setPhotos((prevPhotos) =>
+      prevPhotos.map((p) =>
+        p.path === photo.path
+          ? { ...p, latitude: lat, longitude: lng, hasGPS: true }
+          : p
+      )
+    )
+
+    // Update selected photo if it's the one being updated
+    if (selectedPhoto?.path === photo.path) {
+      setSelectedPhoto({ ...selectedPhoto, latitude: lat, longitude: lng, hasGPS: true })
+    }
+  }
 
   return (
     <div className="app">
       <div className="app-header">
         <h1>PhotoMap</h1>
         <span className="subtitle">Photo Geotagging Tool</span>
+        <div className="header-controls">
+          <ModeToggle mode={mode} onModeChange={setMode} />
+        </div>
       </div>
       <div className="app-content">
         <div className="left-panel">
           <DirectoryTree onDirectorySelect={setSelectedDirectory} />
         </div>
         <div className="center-panel">
-          <div className="map-placeholder">
-            <h2>Map View</h2>
-            <p>Map integration coming in Phase 4</p>
-          </div>
+          <MapView
+            photos={photos}
+            selectedPhoto={selectedPhoto}
+            onPhotoClick={handlePhotoSelect}
+            onPhotoLocationUpdate={handlePhotoLocationUpdate}
+            mode={mode}
+            markerLimit={1000}
+          />
         </div>
         <div className="right-panel">
           <div className="right-panel-top">
@@ -32,7 +67,8 @@ function App() {
           <div className="right-panel-bottom">
             <PhotoList
               directoryPath={selectedDirectory}
-              onPhotoSelect={setSelectedPhoto}
+              onPhotoSelect={handlePhotoSelect}
+              onPhotosLoaded={handlePhotosLoaded}
             />
           </div>
         </div>

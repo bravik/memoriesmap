@@ -31,7 +31,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getDirectoryChildren: (dirPath: string) => ipcRenderer.invoke('file:getDirectoryChildren', dirPath),
   getDirectoryTree: (dirPath: string) => ipcRenderer.invoke('file:getDirectoryTree', dirPath),
   scanDirectory: (dirPath: string) => ipcRenderer.invoke('file:scanDirectory', dirPath),
-  readExif: (filePath: string) => ipcRenderer.invoke('file:readExif', filePath)
+  readExif: (filePath: string) => ipcRenderer.invoke('file:readExif', filePath),
+  updatePhotoLocation: (filePath: string, latitude: number, longitude: number) =>
+    ipcRenderer.invoke('file:updatePhotoLocation', filePath, latitude, longitude)
 })
 
 // Type definitions for window object
@@ -41,6 +43,7 @@ export interface IElectronAPI {
   getDirectoryTree: (dirPath: string) => Promise<DirectoryNode>
   scanDirectory: (dirPath: string) => Promise<PhotoMetadata[]>
   readExif: (filePath: string) => Promise<PhotoMetadata>
+  updatePhotoLocation: (filePath: string, latitude: number, longitude: number) => Promise<PhotoMetadata>
 }
 
 declare global {
