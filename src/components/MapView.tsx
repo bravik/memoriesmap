@@ -21,6 +21,7 @@ L.Marker.prototype.options.icon = DefaultIcon
 interface MapViewProps {
   photos: PhotoMetadata[]
   selectedPhoto: PhotoMetadata | null
+  focusPhoto?: PhotoMetadata | null
   onPhotoClick: (photo: PhotoMetadata) => void
   onPhotoLocationUpdate?: (photo: PhotoMetadata, lat: number, lng: number) => void
   mode: 'browse' | 'edit'
@@ -28,7 +29,7 @@ interface MapViewProps {
 }
 
 // Component to handle map updates
-function MapUpdater({ selectedPhoto }: { selectedPhoto: PhotoMetadata | null }) {
+function MapUpdater({ selectedPhoto, focusPhoto }: { selectedPhoto: PhotoMetadata | null; focusPhoto?: PhotoMetadata | null }) {
   const map = useMap()
 
   useEffect(() => {
@@ -39,10 +40,18 @@ function MapUpdater({ selectedPhoto }: { selectedPhoto: PhotoMetadata | null }) 
     }
   }, [selectedPhoto, map])
 
+  useEffect(() => {
+    if (focusPhoto?.latitude && focusPhoto?.longitude) {
+      map.flyTo([focusPhoto.latitude, focusPhoto.longitude], 16, {
+        duration: 0.8,
+      })
+    }
+  }, [focusPhoto, map])
+
   return null
 }
 
-function MapView({ photos, selectedPhoto, onPhotoClick, onPhotoLocationUpdate, mode, markerLimit = 1000 }: MapViewProps) {
+function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocationUpdate, mode, markerLimit = 1000 }: MapViewProps) {
   const [center, setCenter] = useState<[number, number]>([0, 0])
   const [zoom, setZoom] = useState(2)
   const mapRef = useRef<L.Map | null>(null)
@@ -136,7 +145,7 @@ function MapView({ photos, selectedPhoto, onPhotoClick, onPhotoLocationUpdate, m
           </Marker>
         ))}
 
-        <MapUpdater selectedPhoto={selectedPhoto} />
+        <MapUpdater selectedPhoto={selectedPhoto} focusPhoto={focusPhoto} />
       </MapContainer>
 
       {photosWithGPS.length >= markerLimit && (

@@ -12,6 +12,7 @@ function App() {
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
   const [photos, setPhotos] = useState<PhotoMetadata[]>([])
   const [mode, setMode] = useState<'browse' | 'edit'>('browse')
+  const [focusPhoto, setFocusPhoto] = useState<PhotoMetadata | null>(null)
 
   const handlePhotoSelect = (photo: PhotoMetadata) => {
     setSelectedPhoto(photo)
@@ -37,6 +38,13 @@ function App() {
     }
   }
 
+  const handlePhotoFocus = (photo: PhotoMetadata) => {
+    // Trigger map to focus on this photo's location
+    setFocusPhoto(photo)
+    // Reset after triggering
+    setTimeout(() => setFocusPhoto(null), 100)
+  }
+
   return (
     <div className="app">
       <div className="app-header">
@@ -54,6 +62,7 @@ function App() {
           <MapView
             photos={photos}
             selectedPhoto={selectedPhoto}
+            focusPhoto={focusPhoto}
             onPhotoClick={handlePhotoSelect}
             onPhotoLocationUpdate={handlePhotoLocationUpdate}
             mode={mode}
@@ -69,6 +78,7 @@ function App() {
               directoryPath={selectedDirectory}
               onPhotoSelect={handlePhotoSelect}
               onPhotosLoaded={handlePhotosLoaded}
+              onPhotoFocus={handlePhotoFocus}
             />
           </div>
         </div>

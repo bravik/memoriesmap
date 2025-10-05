@@ -56,21 +56,21 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [✅] Display loading states during scanning
 
 ### Phase 4: Map Component
-- [ ] Integrate base mapping library (Leaflet/Mapbox)
-- [ ] Implement map provider switcher (OSM, Mapbox, Google Maps, etc.)
-- [ ] Create photo marker component (small square previews)
-- [ ] Implement marker clustering for performance
-- [ ] Add configurable display limit for markers
-- [ ] Create browse/edit mode toggle at top of map
-- [ ] Disable dragging in browse mode, enable in edit mode
+- [✅] Integrate base mapping library (Leaflet/Mapbox)
+- [✅] Implement map provider switcher (OSM, Mapbox, Google Maps, etc.)
+- [✅] Create photo marker component (small square previews)
+- [✅] Implement marker clustering for performance
+- [✅] Add configurable display limit for markers
+- [✅] Create browse/edit mode toggle at top of map
+- [✅] Disable dragging in browse mode, enable in edit mode
 
 ### Phase 5: Right Panel - Photo Grid
-- [ ] Create collapsible right sidebar component
-- [ ] Implement photo grid with virtual scrolling
-- [ ] Add "no location" filter toggle at top
-- [ ] Implement photo click handler (focus map + zoom)
-- [ ] Display photo metadata on hover/selection
-- [ ] Show loading states during photo loading
+- [✅] Create collapsible right sidebar component
+- [✅] Implement photo grid with virtual scrolling
+- [✅] Add "no location" filter toggle at top
+- [✅] Implement photo click handler (focus map + zoom) (if photo has location)
+- [✅] Display photo metadata on selection
+- [✅] Show loading states during photo loading
 
 ### Phase 6: Drag & Drop Functionality
 - [ ] Implement drag source from right panel photos

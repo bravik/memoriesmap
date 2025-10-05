@@ -6,16 +6,26 @@ interface PhotoListProps {
   directoryPath: string | null
   onPhotoSelect: (photo: PhotoMetadata) => void
   onPhotosLoaded?: (photos: PhotoMetadata[]) => void
+  onPhotoFocus?: (photo: PhotoMetadata) => void
 }
 
-export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded }: PhotoListProps) {
+export default function PhotoList({
+  directoryPath,
+  onPhotoSelect,
+  onPhotosLoaded,
+  onPhotoFocus
+}: PhotoListProps) {
   const [photos, setPhotos] = useState<PhotoMetadata[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
+  const [filterNoLocation, setFilterNoLocation] = useState(false)
 
   useEffect(() => {
     if (directoryPath) {
       loadPhotos(directoryPath)
+    } else {
+      setPhotos([])
+      setSelectedPhoto(null)
     }
   }, [directoryPath])
 
@@ -40,6 +50,11 @@ export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded
   const handlePhotoClick = (photo: PhotoMetadata) => {
     setSelectedPhoto(photo)
     onPhotoSelect(photo)
+
+    // If photo has GPS coordinates and focus callback exists, trigger it
+    if (photo.hasGPS && photo.latitude && photo.longitude && onPhotoFocus) {
+      onPhotoFocus(photo)
+    }
   }
 
   const formatFileSize = (bytes: number): string => {
@@ -48,27 +63,73 @@ export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
   }
 
+  // Filter photos based on location filter
+  const filteredPhotos = filterNoLocation
+    ? photos.filter(photo => !photo.hasGPS)
+    : photos
+
+  const photosWithLocation = photos.filter(p => p.hasGPS).length
+  const photosWithoutLocation = photos.length - photosWithLocation
+
   return (
     <div className="photo-list">
       <div className="photo-list-header">
-        <h3>Photos</h3>
-        <span className="photo-count">
-          {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
-        </span>
+        <div className="header-top">
+          <h3>Photos</h3>
+          <span className="photo-count">
+            {filteredPhotos.length} {filteredPhotos.length === 1 ? 'photo' : 'photos'}
+          </span>
+        </div>
+
+        {photos.length > 0 && (
+          <div className="photo-stats">
+            <span className="stat-item">
+              <span className="stat-icon">📍</span>
+              {photosWithLocation} with GPS
+            </span>
+            <span className="stat-item">
+              <span className="stat-icon">📍</span>
+              {photosWithoutLocation} without GPS
+            </span>
+          </div>
+        )}
+
+        {photos.length > 0 && (
+          <div className="filter-controls">
+            <label className="filter-checkbox">
+              <input
+                type="checkbox"
+                checked={filterNoLocation}
+                onChange={(e) => setFilterNoLocation(e.target.checked)}
+              />
+              <span>Show only photos without location</span>
+            </label>
+          </div>
+        )}
       </div>
+
       <div className="photo-list-content">
         {isLoading ? (
           <div className="loading-state">
             <p>Scanning directory...</p>
           </div>
-        ) : photos.length === 0 ? (
+        ) : filteredPhotos.length === 0 ? (
           <div className="empty-state">
-            <p>No photos found</p>
-            <p className="hint">Select a folder with images</p>
+            {photos.length === 0 ? (
+              <>
+                <p>No photos found</p>
+                <p className="hint">Select a folder with images</p>
+              </>
+            ) : (
+              <>
+                <p>No photos without location</p>
+                <p className="hint">All photos have GPS coordinates</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="photo-grid">
-            {photos.map((photo, index) => (
+            {filteredPhotos.map((photo, index) => (
               <div
                 key={`${photo.path}-${index}`}
                 className={`photo-item ${selectedPhoto?.path === photo.path ? 'selected' : ''}`}
@@ -76,6 +137,7 @@ export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded
               >
                 <div className="photo-thumbnail">
                   <img src={`local-image://${encodeURIComponent(photo.path)}`} alt={photo.filename} />
+                  {!photo.hasGPS && <div className="no-gps-overlay">No GPS</div>}
                 </div>
                 <div className="photo-info">
                   <div className="photo-name" title={photo.filename}>
@@ -83,7 +145,7 @@ export default function PhotoList({ directoryPath, onPhotoSelect, onPhotosLoaded
                   </div>
                   <div className="photo-meta">
                     <span>{formatFileSize(photo.size)}</span>
-                    {photo.hasGPS && <span className="gps-badge">📍 GPS</span>}
+                    {photo.hasGPS && <span className="gps-badge">📍</span>}
                   </div>
                 </div>
               </div>
