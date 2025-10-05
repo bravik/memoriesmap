@@ -98,9 +98,10 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [ ] Implement smooth map transitions and animations
 - [ ] Create settings panel for configuration
 - [✅] When selected directory has photos with location tag, zoom the map to the frame, which contains all photos with location tag, but with max zoom level. Leave some margin around the frame.
+- [ ] Right click on photo should open a context menu with an option "Show in Explorer". When clicked open the directory in Explorer focusing on current photo if possible.
 
-### Phase 9: Batch getotagging
-- [ ] Batch geotagging (assign same location to multiple photos)
+### Phase 9: Batch geotagging
+- [✅] Batch geotagging (assign same location to multiple photos)
 
 ### Phase 10: Testing & Packaging
 - [ ] Test with large photo libraries (performance testing)

@@ -20,6 +20,7 @@ export default function PhotoList({
   const [photos, setPhotos] = useState<PhotoMetadata[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
+  const [selectedPhotos, setSelectedPhotos] = useState<Set<string>>(new Set())
   const [filterNoLocation, setFilterNoLocation] = useState(false)
   const [scanProgress, setScanProgress] = useState<{ current: number, total: number } | null>(null)
   const [currentScanId, setCurrentScanId] = useState<number | null>(null)
@@ -85,26 +86,63 @@ export default function PhotoList({
     }
   }
 
-  const handlePhotoClick = (photo: PhotoMetadata) => {
-    setSelectedPhoto(photo)
-    onPhotoSelect(photo)
+  const handlePhotoClick = (photo: PhotoMetadata, event: React.MouseEvent) => {
+    if (event.ctrlKey || event.metaKey) {
+      // Ctrl/Cmd+Click: Toggle selection
+      setSelectedPhotos(prev => {
+        const newSet = new Set(prev)
+        if (newSet.has(photo.path)) {
+          newSet.delete(photo.path)
+        } else {
+          newSet.add(photo.path)
+        }
+        return newSet
+      })
+    } else if (event.shiftKey && selectedPhoto) {
+      // Shift+Click: Select range
+      const currentIndex = filteredPhotos.findIndex(p => p.path === photo.path)
+      const lastIndex = filteredPhotos.findIndex(p => p.path === selectedPhoto.path)
+      const start = Math.min(currentIndex, lastIndex)
+      const end = Math.max(currentIndex, lastIndex)
 
-    // If photo has GPS coordinates and focus callback exists, trigger it
-    if (photo.hasGPS && photo.latitude && photo.longitude && onPhotoFocus) {
-      onPhotoFocus(photo)
+      const newSet = new Set<string>()
+      for (let i = start; i <= end; i++) {
+        newSet.add(filteredPhotos[i].path)
+      }
+      setSelectedPhotos(newSet)
+    } else {
+      // Regular click: Select single photo
+      setSelectedPhotos(new Set([photo.path]))
+      setSelectedPhoto(photo)
+      onPhotoSelect(photo)
+
+      // If photo has GPS coordinates and focus callback exists, trigger it
+      if (photo.hasGPS && photo.latitude && photo.longitude && onPhotoFocus) {
+        onPhotoFocus(photo)
+      }
     }
   }
 
   const handleDragStart = (e: React.DragEvent, photo: PhotoMetadata) => {
+    // Check if we're dragging multiple photos
+    const photosToD = selectedPhotos.has(photo.path)
+      ? Array.from(selectedPhotos).map(path => filteredPhotos.find(p => p.path === path)!).filter(Boolean)
+      : [photo]
+
     // Only allow dragging photos without GPS
-    if (photo.hasGPS) {
+    const hasGPS = photosToD.some(p => p.hasGPS)
+    if (hasGPS) {
       e.preventDefault()
       return
     }
 
-    // Set drag data
+    // Set drag data (single photo or array)
     e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('application/json', JSON.stringify(photo))
+    if (photosToD.length === 1) {
+      e.dataTransfer.setData('application/json', JSON.stringify(photo))
+    } else {
+      e.dataTransfer.setData('application/json', JSON.stringify({ batch: photosToD }))
+    }
 
     // Add visual feedback
     const target = e.currentTarget as HTMLElement
@@ -136,7 +174,15 @@ export default function PhotoList({
         <div className="header-top">
           <h3>Photos</h3>
           <span className="photo-count">
-            {filteredPhotos.length} {filteredPhotos.length === 1 ? 'photo' : 'photos'}
+            {selectedPhotos.size > 0 ? (
+              <>
+                {selectedPhotos.size} selected
+              </>
+            ) : (
+              <>
+                {filteredPhotos.length} {filteredPhotos.length === 1 ? 'photo' : 'photos'}
+              </>
+            )}
           </span>
         </div>
 
@@ -201,12 +247,19 @@ export default function PhotoList({
           </div>
         ) : (
           <div className="photo-grid">
-            {filteredPhotos.map((photo, index) => (
+            {filteredPhotos.map((photo, index) => {
+              const isSelected = selectedPhotos.has(photo.path)
+              const canDrag = !photo.hasGPS || (isSelected && Array.from(selectedPhotos).every(path => {
+                const p = filteredPhotos.find(fp => fp.path === path)
+                return p && !p.hasGPS
+              }))
+
+              return (
               <div
                 key={`${photo.path}-${index}`}
-                className={`photo-item ${selectedPhoto?.path === photo.path ? 'selected' : ''} ${!photo.hasGPS ? 'draggable' : ''}`}
-                onClick={() => handlePhotoClick(photo)}
-                draggable={!photo.hasGPS}
+                className={`photo-item ${isSelected ? 'selected' : ''} ${canDrag ? 'draggable' : ''}`}
+                onClick={(e) => handlePhotoClick(photo, e)}
+                draggable={canDrag}
                 onDragStart={(e) => handleDragStart(e, photo)}
                 onDragEnd={handleDragEnd}
               >
@@ -224,7 +277,8 @@ export default function PhotoList({
                   </div>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

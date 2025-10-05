@@ -102,6 +102,20 @@ function MapDropHandler({ mode, onPhotoDrop }: { mode: 'browse' | 'edit', onPhot
       if (e.dataTransfer) {
         e.dataTransfer.dropEffect = 'move'
       }
+
+      // Try to get count of photos being dragged
+      try {
+        const data = e.dataTransfer?.getData('application/json')
+        if (data) {
+          const parsedData = JSON.parse(data)
+          if (parsedData.batch && Array.isArray(parsedData.batch)) {
+            container.setAttribute('data-batch-count', parsedData.batch.length.toString())
+          }
+        }
+      } catch {
+        // Ignore errors during dragover
+      }
+
       container.classList.add('drag-over')
     }
 
@@ -119,12 +133,22 @@ function MapDropHandler({ mode, onPhotoDrop }: { mode: 'browse' | 'edit', onPhot
         const data = e.dataTransfer?.getData('application/json')
         if (!data) return
 
-        const photo = JSON.parse(data) as PhotoMetadata
+        const parsedData = JSON.parse(data)
 
         // Get the map coordinates from the drop position
         const point = map.mouseEventToLatLng(e as any)
 
-        onPhotoDrop(photo, point.lat, point.lng)
+        // Check if it's a batch drop or single photo
+        if (parsedData.batch && Array.isArray(parsedData.batch)) {
+          // Batch drop: assign same location to all photos
+          parsedData.batch.forEach((photo: PhotoMetadata) => {
+            onPhotoDrop(photo, point.lat, point.lng)
+          })
+        } else {
+          // Single photo drop
+          const photo = parsedData as PhotoMetadata
+          onPhotoDrop(photo, point.lat, point.lng)
+        }
       } catch (error) {
         console.error('Error handling drop:', error)
       }
