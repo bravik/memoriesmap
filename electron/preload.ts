@@ -1,28 +1,46 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+export interface PhotoMetadata {
+  path: string
+  filename: string
+  size: number
+  modifiedDate: Date
+  latitude?: number
+  longitude?: number
+  hasGPS: boolean
+  exifData?: {
+    cameraMake?: string
+    cameraModel?: string
+    dateTimeOriginal?: string
+    altitude?: number
+  }
+}
+
+export interface DirectoryNode {
+  name: string
+  path: string
+  isDirectory: boolean
+  children?: DirectoryNode[]
+}
+
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld('electronAPI', {
-  // Example IPC methods - will be expanded in later phases
-  send: (channel: string, data: any) => {
-    // Whitelist channels
-    const validChannels = ['toMain']
-    if (validChannels.includes(channel)) {
-      ipcRenderer.send(channel, data)
-    }
-  },
-  receive: (channel: string, func: (...args: any[]) => void) => {
-    const validChannels = ['fromMain']
-    if (validChannels.includes(channel)) {
-      ipcRenderer.on(channel, (event, ...args) => func(...args))
-    }
-  }
+  // File system APIs
+  getRootDrives: () => ipcRenderer.invoke('file:getRootDrives'),
+  getDirectoryChildren: (dirPath: string) => ipcRenderer.invoke('file:getDirectoryChildren', dirPath),
+  getDirectoryTree: (dirPath: string) => ipcRenderer.invoke('file:getDirectoryTree', dirPath),
+  scanDirectory: (dirPath: string) => ipcRenderer.invoke('file:scanDirectory', dirPath),
+  readExif: (filePath: string) => ipcRenderer.invoke('file:readExif', filePath)
 })
 
 // Type definitions for window object
 export interface IElectronAPI {
-  send: (channel: string, data: any) => void
-  receive: (channel: string, func: (...args: any[]) => void) => void
+  getRootDrives: () => Promise<DirectoryNode[]>
+  getDirectoryChildren: (dirPath: string) => Promise<DirectoryNode[]>
+  getDirectoryTree: (dirPath: string) => Promise<DirectoryNode>
+  scanDirectory: (dirPath: string) => Promise<PhotoMetadata[]>
+  readExif: (filePath: string) => Promise<PhotoMetadata>
 }
 
 declare global {

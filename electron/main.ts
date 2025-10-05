@@ -1,5 +1,7 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, protocol } from 'electron'
 import path from 'path'
+import * as fs from 'fs'
+import { scanDirectory, getDirectoryTree, readExifData, getRootDrives, getDirectoryChildren, PhotoMetadata, DirectoryNode } from './fileSystem'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -10,7 +12,8 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      webSecurity: true
     },
     // Enable full-screen capabilities
     fullscreenable: true,
@@ -34,6 +37,24 @@ function createWindow() {
 
 // Create window when Electron is ready
 app.whenReady().then(() => {
+  // Register custom protocol for loading local images
+  protocol.registerFileProtocol('local-image', (request, callback) => {
+    const url = request.url.replace('local-image://', '')
+    const decodedPath = decodeURIComponent(url)
+
+    try {
+      // Ensure the file exists and is accessible
+      if (fs.existsSync(decodedPath)) {
+        callback({ path: decodedPath })
+      } else {
+        callback({ error: -6 }) // FILE_NOT_FOUND
+      }
+    } catch (error) {
+      console.error('Error loading image:', error)
+      callback({ error: -2 }) // FAILED
+    }
+  })
+
   createWindow()
 
   app.on('activate', () => {
@@ -48,5 +69,62 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
+  }
+})
+
+// IPC Handlers
+
+// Get root drives (C:\, D:\, etc. on Windows or / on Unix)
+ipcMain.handle('file:getRootDrives', async () => {
+  try {
+    const drives = getRootDrives()
+    return drives
+  } catch (error) {
+    console.error('Error getting root drives:', error)
+    throw error
+  }
+})
+
+// Get immediate children of a directory (for lazy loading)
+ipcMain.handle('file:getDirectoryChildren', async (event, dirPath: string) => {
+  try {
+    const children = getDirectoryChildren(dirPath)
+    return children
+  } catch (error) {
+    console.error('Error getting directory children:', error)
+    throw error
+  }
+})
+
+// Get directory tree structure
+ipcMain.handle('file:getDirectoryTree', async (event, dirPath: string) => {
+  try {
+    const tree = getDirectoryTree(dirPath)
+    return tree
+  } catch (error) {
+    console.error('Error getting directory tree:', error)
+    throw error
+  }
+})
+
+// Scan directory for photos
+ipcMain.handle('file:scanDirectory', async (event, dirPath: string) => {
+  try {
+    const photos = await scanDirectory(dirPath)
+    return photos
+  } catch (error) {
+    console.error('Error scanning directory:', error)
+    throw error
+  }
+})
+
+// Read EXIF data from a single photo
+ipcMain.handle('file:readExif', async (event, filePath: string) => {
+  try {
+    const metadata = await readExifData(filePath)
+    return metadata
+  } catch (error) {
+    console.error('Error reading EXIF:', error)
+    throw error
   }
 })

@@ -1,0 +1,122 @@
+.photo-details {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #2a2a2a;
+  color: #e0e0e0;
+  overflow-y: auto;
+}
+
+.details-header {
+  padding: 16px;
+  border-bottom: 1px solid #404040;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.details-header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gps-status {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.gps-status.available {
+  background: #2d5f2d;
+  color: #7ed67e;
+}
+
+.gps-status.unavailable {
+  background: #5f2d2d;
+  color: #e27e7e;
+}
+
+.details-content {
+  padding: 16px;
+}
+
+.details-section {
+  margin-bottom: 24px;
+}
+
+.details-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #333;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-row .label {
+  font-size: 12px;
+  color: #999;
+  font-weight: 500;
+}
+
+.detail-row .value {
+  font-size: 12px;
+  color: #e0e0e0;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  text-align: right;
+}
+
+.detail-row .value.coordinate {
+  color: #4a90e2;
+  font-weight: 500;
+}
+
+.no-gps-message {
+  padding: 16px;
+  background: #333;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.no-gps-message p {
+  margin: 8px 0;
+  font-size: 12px;
+  color: #aaa;
+}
+
+.no-gps-message .hint {
+  font-size: 11px;
+  color: #777;
+  font-style: italic;
+}
+
+.empty-state {
+  padding: 48px 16px;
+  text-align: center;
+  color: #888;
+}
+
+.empty-state p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.empty-state .hint {
+  font-size: 11px;
+  color: #666;
+}
