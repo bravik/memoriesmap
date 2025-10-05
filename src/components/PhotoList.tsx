@@ -21,6 +21,8 @@ export default function PhotoList({
   const [isLoading, setIsLoading] = useState(false)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
   const [filterNoLocation, setFilterNoLocation] = useState(false)
+  const [scanProgress, setScanProgress] = useState<{ current: number, total: number } | null>(null)
+  const [currentScanId, setCurrentScanId] = useState<number | null>(null)
 
   // Update local photos when prop changes
   useEffect(() => {
@@ -35,24 +37,51 @@ export default function PhotoList({
     } else {
       setPhotos([])
       setSelectedPhoto(null)
+      setScanProgress(null)
     }
   }, [directoryPath])
 
+  // Subscribe to scan progress events
+  useEffect(() => {
+    const unsubscribe = window.electronAPI.onScanProgress((data) => {
+      if (data.scanId === currentScanId) {
+        setScanProgress({ current: data.current, total: data.total })
+      }
+    })
+
+    return () => {
+      unsubscribe()
+    }
+  }, [currentScanId])
+
   const loadPhotos = async (path: string) => {
+    // Cancel previous scan if any
+    if (currentScanId !== null) {
+      await window.electronAPI.cancelScan(currentScanId)
+    }
+
     setIsLoading(true)
+    setScanProgress({ current: 0, total: 0 })
+
     try {
-      const photoList = await window.electronAPI.scanDirectory(path)
-      setPhotos(photoList)
-      onPhotosLoaded?.(photoList)
-      if (photoList.length > 0) {
-        // Auto-select first photo
-        setSelectedPhoto(photoList[0])
-        onPhotoSelect(photoList[0])
+      const result = await window.electronAPI.scanDirectory(path)
+      setCurrentScanId(result.scanId)
+
+      if (!result.cancelled) {
+        setPhotos(result.photos)
+        onPhotosLoaded?.(result.photos)
+        if (result.photos.length > 0) {
+          // Auto-select first photo
+          setSelectedPhoto(result.photos[0])
+          onPhotoSelect(result.photos[0])
+        }
       }
     } catch (error) {
       console.error('Error loading photos:', error)
     } finally {
       setIsLoading(false)
+      setScanProgress(null)
+      setCurrentScanId(null)
     }
   }
 
@@ -142,6 +171,19 @@ export default function PhotoList({
         {isLoading ? (
           <div className="loading-state">
             <p>Scanning directory...</p>
+            {scanProgress && scanProgress.total > 0 && (
+              <>
+                <div className="progress-bar">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${(scanProgress.current / scanProgress.total) * 100}%` }}
+                  />
+                </div>
+                <p className="progress-text">
+                  {scanProgress.current} of {scanProgress.total} photos
+                </p>
+              </>
+            )}
           </div>
         ) : filteredPhotos.length === 0 ? (
           <div className="empty-state">

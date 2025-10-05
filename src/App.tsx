@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import DirectoryTree from './components/DirectoryTree'
 import PhotoList from './components/PhotoList'
 import PhotoDetails from './components/PhotoDetails'
@@ -7,12 +7,32 @@ import ModeToggle from './components/ModeToggle'
 import { PhotoMetadata } from './types'
 import './App.css'
 
+const STORAGE_KEY_LAST_DIRECTORY = 'photomap_last_directory'
+
 function App() {
-  const [selectedDirectory, setSelectedDirectory] = useState<string | null>(null)
+  const [selectedDirectory, setSelectedDirectory] = useState<string | null>(() => {
+    // Restore last directory from localStorage
+    try {
+      return localStorage.getItem(STORAGE_KEY_LAST_DIRECTORY)
+    } catch {
+      return null
+    }
+  })
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
   const [photos, setPhotos] = useState<PhotoMetadata[]>([])
   const [mode, setMode] = useState<'browse' | 'edit'>('browse')
   const [focusPhoto, setFocusPhoto] = useState<PhotoMetadata | null>(null)
+
+  // Save selected directory to localStorage whenever it changes
+  useEffect(() => {
+    if (selectedDirectory) {
+      try {
+        localStorage.setItem(STORAGE_KEY_LAST_DIRECTORY, selectedDirectory)
+      } catch (error) {
+        console.error('Error saving last directory:', error)
+      }
+    }
+  }, [selectedDirectory])
 
   const handlePhotoSelect = (photo: PhotoMetadata) => {
     setSelectedPhoto(photo)

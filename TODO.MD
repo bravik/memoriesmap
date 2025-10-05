@@ -94,12 +94,13 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [ ] Implement lazy loading for right panel photos
 
 ### Phase 8: UI/UX Polish
-- [ ] Remember last directory selection
+- [✅] Remember last directory selection
 - [ ] Add keyboard shortcuts (toggle panels, modes)
 - [ ] Implement smooth map transitions and animations
 - [ ] Add confirmation dialogs for bulk operations
 - [ ] Create settings panel for configuration
 - [ ] Add error handling and user notifications
+- [ ] When selected directory has photos with location tag, zoom the map to the frame, which contains all photos with location tag, but with max zoom level. Leave some margin around the frame.
 
 ### Phase 9: Additional Features
 - [ ] Batch geotagging (assign same location to multiple photos)

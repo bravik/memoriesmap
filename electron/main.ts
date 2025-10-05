@@ -133,15 +133,48 @@ ipcMain.handle('file:getDirectoryTree', async (event, dirPath: string) => {
   }
 })
 
-// Scan directory for photos
+// Track active scan operations for cancellation
+const activeScanOperations = new Map<number, { cancelled: boolean }>()
+let scanIdCounter = 0
+
+// Scan directory for photos with progress updates
 ipcMain.handle('file:scanDirectory', async (event, dirPath: string) => {
+  const scanId = scanIdCounter++
+  const scanState = { cancelled: false }
+  activeScanOperations.set(scanId, scanState)
+
   try {
-    const photos = await scanDirectory(dirPath)
-    return photos
+    const photos = await scanDirectory(
+      dirPath,
+      (current, total, photo) => {
+        // Send progress update to renderer
+        event.sender.send('file:scanProgress', {
+          scanId,
+          current,
+          total,
+          photo
+        })
+      },
+      () => scanState.cancelled // Check if scan should be cancelled
+    )
+
+    activeScanOperations.delete(scanId)
+    return { scanId, photos, cancelled: scanState.cancelled }
   } catch (error) {
+    activeScanOperations.delete(scanId)
     console.error('Error scanning directory:', error)
     throw error
   }
+})
+
+// Cancel an active scan operation
+ipcMain.handle('file:cancelScan', async (event, scanId: number) => {
+  const scanState = activeScanOperations.get(scanId)
+  if (scanState) {
+    scanState.cancelled = true
+    return true
+  }
+  return false
 })
 
 // Read EXIF data from a single photo

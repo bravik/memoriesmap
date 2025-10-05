@@ -27,7 +27,9 @@ interface IElectronAPI {
   getRootDrives: () => Promise<DirectoryNode[]>
   getDirectoryChildren: (dirPath: string) => Promise<DirectoryNode[]>
   getDirectoryTree: (dirPath: string) => Promise<DirectoryNode>
-  scanDirectory: (dirPath: string) => Promise<PhotoMetadata[]>
+  scanDirectory: (dirPath: string) => Promise<{ scanId: number, photos: PhotoMetadata[], cancelled: boolean }>
+  cancelScan: (scanId: number) => Promise<boolean>
+  onScanProgress: (callback: (data: { scanId: number, current: number, total: number, photo: PhotoMetadata }) => void) => () => void
   readExif: (filePath: string) => Promise<PhotoMetadata>
   updatePhotoLocation: (filePath: string, latitude: number, longitude: number) => Promise<PhotoMetadata>
   clearPhotoLocation: (filePath: string) => Promise<PhotoMetadata>

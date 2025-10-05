@@ -104,29 +104,75 @@ function convertDMSToDD(dmsString: string, direction: string): number {
 }
 
 /**
- * Recursively scan directory for image files
+ * Recursively scan directory for image files with progress updates
  */
-export async function scanDirectory(dirPath: string): Promise<PhotoMetadata[]> {
+export async function scanDirectory(
+  dirPath: string,
+  progressCallback?: (current: number, total: number, photo: PhotoMetadata) => void,
+  shouldCancel?: () => boolean
+): Promise<PhotoMetadata[]> {
   const photos: PhotoMetadata[] = []
+  let processedCount = 0
+  let totalFiles = 0
 
-  async function scan(currentPath: string) {
+  // First pass: count total image files
+  function countFiles(currentPath: string): number {
+    let count = 0
+    try {
+      const entries = fs.readdirSync(currentPath, { withFileTypes: true })
+      for (const entry of entries) {
+        const fullPath = path.join(currentPath, entry.name)
+        if (entry.isDirectory()) {
+          count += countFiles(fullPath)
+        } else if (entry.isFile() && isSupportedImage(entry.name)) {
+          count++
+        }
+      }
+    } catch (error) {
+      console.error(`Error counting files in ${currentPath}:`, error)
+    }
+    return count
+  }
+
+  totalFiles = countFiles(dirPath)
+
+  async function scan(currentPath: string): Promise<boolean> {
     try {
       const entries = fs.readdirSync(currentPath, { withFileTypes: true })
 
       for (const entry of entries) {
+        // Check if scan should be cancelled
+        if (shouldCancel && shouldCancel()) {
+          return false // Cancelled
+        }
+
         const fullPath = path.join(currentPath, entry.name)
 
         if (entry.isDirectory()) {
           // Recursively scan subdirectories
-          await scan(fullPath)
+          const shouldContinue = await scan(fullPath)
+          if (!shouldContinue) return false
         } else if (entry.isFile() && isSupportedImage(entry.name)) {
           // Read EXIF data for supported images
           const metadata = await readExifData(fullPath)
           photos.push(metadata)
+          processedCount++
+
+          // Send progress update
+          if (progressCallback) {
+            progressCallback(processedCount, totalFiles, metadata)
+          }
+
+          // Yield to event loop every few files to prevent blocking
+          if (processedCount % 10 === 0) {
+            await new Promise(resolve => setImmediate(resolve))
+          }
         }
       }
+      return true // Continue scanning
     } catch (error) {
       console.error(`Error scanning directory ${currentPath}:`, error)
+      return true // Continue despite error
     }
   }
 
