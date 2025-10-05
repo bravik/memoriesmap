@@ -30,6 +30,7 @@ interface IElectronAPI {
   scanDirectory: (dirPath: string) => Promise<PhotoMetadata[]>
   readExif: (filePath: string) => Promise<PhotoMetadata>
   updatePhotoLocation: (filePath: string, latitude: number, longitude: number) => Promise<PhotoMetadata>
+  clearPhotoLocation: (filePath: string) => Promise<PhotoMetadata>
 }
 
 declare global {

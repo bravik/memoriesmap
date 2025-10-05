@@ -244,6 +244,63 @@ function convertDDToDMS(decimal: number): [number, number, number] {
 /**
  * Update GPS location in photo EXIF data
  */
+export async function clearPhotoLocation(filePath: string): Promise<void> {
+  try {
+    const ext = path.extname(filePath).toLowerCase()
+
+    // Only JPEG files support EXIF writing with piexifjs
+    if (!['.jpg', '.jpeg'].includes(ext)) {
+      throw new Error('EXIF writing is only supported for JPEG files')
+    }
+
+    // Read the image file
+    const imageData = fs.readFileSync(filePath)
+    const dataUrl = 'data:image/jpeg;base64,' + imageData.toString('base64')
+
+    // Try to load existing EXIF data
+    let exifObj: any
+    try {
+      exifObj = piexif.load(dataUrl)
+    } catch (error) {
+      // No existing EXIF data, nothing to clear
+      return
+    }
+
+    // Remove all GPS data
+    exifObj.GPS = {}
+
+    // Dump EXIF data back to binary
+    const exifBytes = piexif.dump(exifObj)
+
+    // Insert EXIF data into image
+    const newImageData = piexif.insert(exifBytes, dataUrl)
+
+    // Convert base64 back to binary and write to file
+    const base64Data = newImageData.replace(/^data:image\/jpeg;base64,/, '')
+    const binaryData = Buffer.from(base64Data, 'base64')
+
+    // Create backup
+    const backupPath = filePath + '.bak'
+    fs.copyFileSync(filePath, backupPath)
+
+    try {
+      fs.writeFileSync(filePath, binaryData)
+      // Remove backup on success
+      fs.unlinkSync(backupPath)
+    } catch (writeError) {
+      // Restore backup on failure
+      fs.copyFileSync(backupPath, filePath)
+      fs.unlinkSync(backupPath)
+      throw writeError
+    }
+
+    console.log(`Cleared GPS location from: ${filePath}`)
+  } catch (error) {
+    console.error('Error clearing photo location:', error)
+    throw error
+  }
+}
+
 export async function updatePhotoLocation(filePath: string, latitude: number, longitude: number): Promise<void> {
   try {
     const ext = path.extname(filePath).toLowerCase()

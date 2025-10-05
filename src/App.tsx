@@ -45,6 +45,27 @@ function App() {
     setTimeout(() => setFocusPhoto(null), 100)
   }
 
+  const handleClearLocation = async (photo: PhotoMetadata) => {
+    try {
+      await window.electronAPI.clearPhotoLocation(photo.path)
+      // Update the photo in the photos array
+      setPhotos((prevPhotos) =>
+        prevPhotos.map((p) =>
+          p.path === photo.path
+            ? { ...p, latitude: undefined, longitude: undefined, hasGPS: false }
+            : p
+        )
+      )
+
+      // Update selected photo if it's the one being updated
+      if (selectedPhoto?.path === photo.path) {
+        setSelectedPhoto({ ...selectedPhoto, latitude: undefined, longitude: undefined, hasGPS: false })
+      }
+    } catch (error) {
+      console.error('Error clearing photo location:', error)
+    }
+  }
+
   return (
     <div className="app">
       <div className="app-header">
@@ -71,7 +92,11 @@ function App() {
         </div>
         <div className="right-panel">
           <div className="right-panel-top">
-            <PhotoDetails photo={selectedPhoto} />
+            <PhotoDetails
+              photo={selectedPhoto}
+              onClearLocation={handleClearLocation}
+              mode={mode}
+            />
           </div>
           <div className="right-panel-bottom">
             <PhotoList

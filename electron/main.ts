@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog, protocol } from 'electron'
 import path from 'path'
 import * as fs from 'fs'
-import { scanDirectory, getDirectoryTree, readExifData, getRootDrives, getDirectoryChildren, updatePhotoLocation, PhotoMetadata, DirectoryNode } from './fileSystem'
+import { scanDirectory, getDirectoryTree, readExifData, getRootDrives, getDirectoryChildren, updatePhotoLocation, clearPhotoLocation, PhotoMetadata, DirectoryNode } from './fileSystem'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -164,6 +164,19 @@ ipcMain.handle('file:updatePhotoLocation', async (event, filePath: string, latit
     return metadata
   } catch (error) {
     console.error('Error updating photo location:', error)
+    throw error
+  }
+})
+
+// Clear photo GPS location
+ipcMain.handle('file:clearPhotoLocation', async (event, filePath: string) => {
+  try {
+    await clearPhotoLocation(filePath)
+    // Return updated metadata
+    const metadata = await readExifData(filePath)
+    return metadata
+  } catch (error) {
+    console.error('Error clearing photo location:', error)
     throw error
   }
 })

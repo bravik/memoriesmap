@@ -82,6 +82,7 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [✅] Add visual feedback during drag operations
 - [✅] Update UI (PhotoList and PhotoDetails) after location changes
 - [ ] Implement undo/redo for location changes (optional)
+- [✅] Add a button to clear location data for a photo
 
 ### Phase 7: Performance Optimization
 - [ ] If i select a directory with too many photos, the app will freeze until loaded all. Can we make it not freeze. Show some progress indicator of reading files in directory. Cancel current operation when I select another dir.

@@ -3,9 +3,17 @@ import './PhotoDetails.css'
 
 interface PhotoDetailsProps {
   photo: PhotoMetadata | null
+  onClearLocation?: (photo: PhotoMetadata) => void
+  mode?: 'browse' | 'edit'
 }
 
-export default function PhotoDetails({ photo }: PhotoDetailsProps) {
+export default function PhotoDetails({ photo, onClearLocation, mode = 'browse' }: PhotoDetailsProps) {
+  const handleClearLocation = () => {
+    if (photo && onClearLocation) {
+      onClearLocation(photo)
+    }
+  }
+
   if (!photo) {
     return (
       <div className="photo-details">
@@ -70,7 +78,14 @@ export default function PhotoDetails({ photo }: PhotoDetailsProps) {
         </div>
 
         <div className="details-section">
-          <h4>GPS Location</h4>
+          <div className="section-header">
+            <h4>GPS Location</h4>
+            {photo.hasGPS && mode === 'edit' && (
+              <button className="clear-location-btn" onClick={handleClearLocation}>
+                Clear Location
+              </button>
+            )}
+          </div>
           {photo.hasGPS ? (
             <>
               <div className="detail-row">

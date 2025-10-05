@@ -48,13 +48,40 @@
   margin-bottom: 24px;
 }
 
+.details-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
 .details-section h4 {
-  margin: 0 0 12px 0;
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
   color: #aaa;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+.clear-location-btn {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #d32f2f;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.clear-location-btn:hover {
+  background: #b71c1c;
+}
+
+.clear-location-btn:active {
+  background: #9a0007;
 }
 
 .detail-row {
