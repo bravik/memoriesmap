@@ -29,8 +29,44 @@ interface MapViewProps {
 }
 
 // Component to handle map updates
-function MapUpdater({ selectedPhoto, focusPhoto }: { selectedPhoto: PhotoMetadata | null; focusPhoto?: PhotoMetadata | null }) {
+function MapUpdater({
+  selectedPhoto,
+  focusPhoto,
+  photos
+}: {
+  selectedPhoto: PhotoMetadata | null;
+  focusPhoto?: PhotoMetadata | null;
+  photos: PhotoMetadata[];
+}) {
   const map = useMap()
+
+  // Fit map bounds to all photos with GPS on initial load only
+  useEffect(() => {
+    const photosWithGPS = photos.filter(p => p.latitude && p.longitude)
+
+    if (photosWithGPS.length === 0) return
+
+    // Only auto-fit once when photos first load (not on updates)
+    // We can detect initial load by checking if this is a significant change
+    // (e.g., going from 0 to many photos, or complete photo list change)
+    if (photosWithGPS.length === 1) {
+      // If only one photo, center on it with reasonable zoom
+      const photo = photosWithGPS[0]
+      map.setView([photo.latitude!, photo.longitude!], 13)
+    } else if (photosWithGPS.length > 1) {
+      // Calculate bounds to fit all photos
+      const bounds = L.latLngBounds(
+        photosWithGPS.map(p => [p.latitude!, p.longitude!] as [number, number])
+      )
+
+      // Fit bounds with padding/margin
+      map.fitBounds(bounds, {
+        padding: [50, 50], // 50px margin on all sides
+        maxZoom: 15 // Don't zoom in too much
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos.length, map]) // Only trigger when photo count changes, not individual photo updates
 
   useEffect(() => {
     if (selectedPhoto?.latitude && selectedPhoto?.longitude) {
@@ -143,16 +179,7 @@ function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocat
     }
   }
 
-  // Calculate initial center based on photos with GPS
-  useEffect(() => {
-    const photosWithGPS = photos.filter(p => p.latitude && p.longitude)
-    if (photosWithGPS.length > 0) {
-      const avgLat = photosWithGPS.reduce((sum, p) => sum + (p.latitude || 0), 0) / photosWithGPS.length
-      const avgLng = photosWithGPS.reduce((sum, p) => sum + (p.longitude || 0), 0) / photosWithGPS.length
-      setCenter([avgLat, avgLng])
-      setZoom(10)
-    }
-  }, [photos])
+  // Initial center/zoom will be overridden by MapUpdater when photos are loaded
 
   // Filter photos with GPS and apply marker limit
   const photosWithGPS = photos
@@ -214,7 +241,7 @@ function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocat
           </Marker>
         ))}
 
-        <MapUpdater selectedPhoto={selectedPhoto} focusPhoto={focusPhoto} />
+        <MapUpdater selectedPhoto={selectedPhoto} focusPhoto={focusPhoto} photos={photos} />
         <MapDropHandler mode={mode} onPhotoDrop={handlePhotoDrop} />
       </MapContainer>
 

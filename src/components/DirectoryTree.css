@@ -45,6 +45,20 @@
   background: #363636;
 }
 
+.tree-node-label.selected {
+  background: #4a90e2;
+  color: white;
+}
+
+.tree-node-label.selected:hover {
+  background: #5ba3f5;
+}
+
+.tree-node-label.selected .tree-icon,
+.tree-node-label.selected .folder-icon {
+  color: white;
+}
+
 .tree-icon {
   width: 16px;
   font-size: 10px;

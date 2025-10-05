@@ -97,7 +97,10 @@ function App() {
       </div>
       <div className="app-content">
         <div className="left-panel">
-          <DirectoryTree onDirectorySelect={setSelectedDirectory} />
+          <DirectoryTree
+            onDirectorySelect={setSelectedDirectory}
+            selectedPath={selectedDirectory}
+          />
         </div>
         <div className="center-panel">
           <MapView
