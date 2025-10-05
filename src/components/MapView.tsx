@@ -51,6 +51,63 @@ function MapUpdater({ selectedPhoto, focusPhoto }: { selectedPhoto: PhotoMetadat
   return null
 }
 
+// Component to handle drop events on map
+function MapDropHandler({ mode, onPhotoDrop }: { mode: 'browse' | 'edit', onPhotoDrop: (photo: PhotoMetadata, lat: number, lng: number) => void }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (mode !== 'edit') return
+
+    const container = map.getContainer()
+
+    const handleDragOver = (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'move'
+      }
+      container.classList.add('drag-over')
+    }
+
+    const handleDragLeave = (e: DragEvent) => {
+      e.preventDefault()
+      container.classList.remove('drag-over')
+    }
+
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      container.classList.remove('drag-over')
+
+      try {
+        const data = e.dataTransfer?.getData('application/json')
+        if (!data) return
+
+        const photo = JSON.parse(data) as PhotoMetadata
+
+        // Get the map coordinates from the drop position
+        const point = map.mouseEventToLatLng(e as any)
+
+        onPhotoDrop(photo, point.lat, point.lng)
+      } catch (error) {
+        console.error('Error handling drop:', error)
+      }
+    }
+
+    container.addEventListener('dragover', handleDragOver)
+    container.addEventListener('dragleave', handleDragLeave)
+    container.addEventListener('drop', handleDrop)
+
+    return () => {
+      container.removeEventListener('dragover', handleDragOver)
+      container.removeEventListener('dragleave', handleDragLeave)
+      container.removeEventListener('drop', handleDrop)
+    }
+  }, [map, mode, onPhotoDrop])
+
+  return null
+}
+
 function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocationUpdate, mode, markerLimit = 1000 }: MapViewProps) {
   const [center, setCenter] = useState<[number, number]>([0, 0])
   const [zoom, setZoom] = useState(2)
@@ -70,6 +127,18 @@ function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocat
         if (photo.latitude && photo.longitude) {
           marker.setLatLng([photo.latitude, photo.longitude])
         }
+      }
+    }
+  }
+
+  const handlePhotoDrop = async (photo: PhotoMetadata, lat: number, lng: number) => {
+    if (onPhotoLocationUpdate) {
+      try {
+        await window.electronAPI.updatePhotoLocation(photo.path, lat, lng)
+        // Update with new coordinates immediately
+        onPhotoLocationUpdate(photo, lat, lng)
+      } catch (error) {
+        console.error('Error updating photo location:', error)
       }
     }
   }
@@ -146,6 +215,7 @@ function MapView({ photos, selectedPhoto, focusPhoto, onPhotoClick, onPhotoLocat
         ))}
 
         <MapUpdater selectedPhoto={selectedPhoto} focusPhoto={focusPhoto} />
+        <MapDropHandler mode={mode} onPhotoDrop={handlePhotoDrop} />
       </MapContainer>
 
       {photosWithGPS.length >= markerLimit && (

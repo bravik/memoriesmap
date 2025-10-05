@@ -76,6 +76,7 @@ function App() {
           <div className="right-panel-bottom">
             <PhotoList
               directoryPath={selectedDirectory}
+              photos={photos}
               onPhotoSelect={handlePhotoSelect}
               onPhotosLoaded={handlePhotosLoaded}
               onPhotoFocus={handlePhotoFocus}

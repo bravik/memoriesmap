@@ -73,16 +73,18 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [✅] Show loading states during photo loading
 
 ### Phase 6: Drag & Drop Functionality
-- [ ] Implement drag source from right panel photos
-- [ ] Implement drop target on map (only in edit mode)
-- [ ] Calculate lat/lng from drop coordinates
-- [ ] Update EXIF data when photo dropped
-- [ ] Implement marker dragging on map (edit mode only)
-- [ ] Update EXIF data when marker moved
-- [ ] Add visual feedback during drag operations
-- [ ] Implement undo/redo for location changes
+- [✅] Implement drag source from right panel photos only for photos without location
+- [✅] Implement drop target on map (only in edit mode) only for photos without location
+- [✅] Calculate lat/lng from drop coordinates
+- [✅] Update EXIF data when photo dropped
+- [✅] Implement marker dragging on map (edit mode only)
+- [✅] Update EXIF data when marker moved
+- [✅] Add visual feedback during drag operations
+- [✅] Update UI (PhotoList and PhotoDetails) after location changes
+- [ ] Implement undo/redo for location changes (optional)
 
 ### Phase 7: Performance Optimization
+- [ ] If i select a directory with too many photos, the app will freeze until loaded all. Can we make it not freeze. Show some progress indicator of reading files in directory. Cancel current operation when I select another dir.
 - [ ] Implement photo marker limit configuration
 - [ ] Add marker clustering/aggregation
 - [ ] Implement viewport-based marker loading
@@ -91,7 +93,7 @@ Electron desktop app for Windows that allows drag-and-drop geotagging of photos 
 - [ ] Implement lazy loading for right panel photos
 
 ### Phase 8: UI/UX Polish
-- [ ] Design full-screen layout (Lightroom-inspired)
+- [ ] Remember last directory selection
 - [ ] Add keyboard shortcuts (toggle panels, modes)
 - [ ] Implement smooth map transitions and animations
 - [ ] Add confirmation dialogs for bulk operations

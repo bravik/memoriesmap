@@ -4,6 +4,7 @@ import './PhotoList.css'
 
 interface PhotoListProps {
   directoryPath: string | null
+  photos?: PhotoMetadata[]
   onPhotoSelect: (photo: PhotoMetadata) => void
   onPhotosLoaded?: (photos: PhotoMetadata[]) => void
   onPhotoFocus?: (photo: PhotoMetadata) => void
@@ -11,6 +12,7 @@ interface PhotoListProps {
 
 export default function PhotoList({
   directoryPath,
+  photos: photosProp,
   onPhotoSelect,
   onPhotosLoaded,
   onPhotoFocus
@@ -19,6 +21,13 @@ export default function PhotoList({
   const [isLoading, setIsLoading] = useState(false)
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
   const [filterNoLocation, setFilterNoLocation] = useState(false)
+
+  // Update local photos when prop changes
+  useEffect(() => {
+    if (photosProp) {
+      setPhotos(photosProp)
+    }
+  }, [photosProp])
 
   useEffect(() => {
     if (directoryPath) {
@@ -55,6 +64,27 @@ export default function PhotoList({
     if (photo.hasGPS && photo.latitude && photo.longitude && onPhotoFocus) {
       onPhotoFocus(photo)
     }
+  }
+
+  const handleDragStart = (e: React.DragEvent, photo: PhotoMetadata) => {
+    // Only allow dragging photos without GPS
+    if (photo.hasGPS) {
+      e.preventDefault()
+      return
+    }
+
+    // Set drag data
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('application/json', JSON.stringify(photo))
+
+    // Add visual feedback
+    const target = e.currentTarget as HTMLElement
+    target.classList.add('dragging')
+  }
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    const target = e.currentTarget as HTMLElement
+    target.classList.remove('dragging')
   }
 
   const formatFileSize = (bytes: number): string => {
@@ -132,12 +162,15 @@ export default function PhotoList({
             {filteredPhotos.map((photo, index) => (
               <div
                 key={`${photo.path}-${index}`}
-                className={`photo-item ${selectedPhoto?.path === photo.path ? 'selected' : ''}`}
+                className={`photo-item ${selectedPhoto?.path === photo.path ? 'selected' : ''} ${!photo.hasGPS ? 'draggable' : ''}`}
                 onClick={() => handlePhotoClick(photo)}
+                draggable={!photo.hasGPS}
+                onDragStart={(e) => handleDragStart(e, photo)}
+                onDragEnd={handleDragEnd}
               >
                 <div className="photo-thumbnail">
                   <img src={`local-image://${encodeURIComponent(photo.path)}`} alt={photo.filename} />
-                  {!photo.hasGPS && <div className="no-gps-overlay">No GPS</div>}
+                  {!photo.hasGPS && <div className="no-gps-indicator">No GPS</div>}
                 </div>
                 <div className="photo-info">
                   <div className="photo-name" title={photo.filename}>
